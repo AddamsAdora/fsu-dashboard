@@ -1952,15 +1952,22 @@ function enableDragReorder(containerId, itemSelector, table, dataArrayName, afte
 
     handle.addEventListener('pointermove', (e) => {
       if (!dragEl) return;
-      const siblings = [...container.querySelectorAll(`${itemSelector}:not(.dragging)`)];
-      const after = siblings.reduce((closest, child) => {
-        const box = child.getBoundingClientRect();
-        const offset = e.clientY - box.top - box.height / 2;
-        if (offset < 0 && offset > closest.offset) return { offset, element: child };
-        return closest;
-      }, { offset: -Infinity, element: null }).element;
+      const siblings = [...container.querySelectorAll(`${itemSelector}:not(.dragging)`)]
+        .map(el => { const box = el.getBoundingClientRect(); return { el, top: box.top + box.height / 2, left: box.left + box.width / 2, height: box.height }; });
+      if (!siblings.length) return;
+      // Reading-order comparison: two items are "the same row" when their
+      // vertical centers are within half a row-height of each other, in
+      // which case left/right decides; otherwise top/bottom decides. This
+      // is what makes it work for a multi-column grid (course cards, note
+      // cards) and not just a single-column list (milestones, readings).
+      const cmp = (a, b) => {
+        const rowTolerance = Math.min(a.height, b.height) / 2;
+        return Math.abs(a.top - b.top) < rowTolerance ? a.left - b.left : a.top - b.top;
+      };
+      const cursor = { top: e.clientY, left: e.clientX, height: siblings[0].height };
+      const after = siblings.sort(cmp).find(s => cmp(cursor, s) < 0);
       if (after == null) container.appendChild(dragEl);
-      else container.insertBefore(dragEl, after);
+      else container.insertBefore(dragEl, after.el);
     });
 
     const endDrag = async () => {
