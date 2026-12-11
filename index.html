@@ -1927,13 +1927,19 @@ function enableDragReorder(containerId, itemSelector, table, dataArrayName, afte
   async function finalize() {
     const items = [...container.querySelectorAll(itemSelector)];
     const dataArr = getReorderableArray(dataArrayName);
-    for (let i = 0; i < items.length; i++) {
-      const id = items[i].dataset.id;
-      const item = dataArr.find(x => x.id === id);
-      if (item && item.sort_order !== i) {
-        item.sort_order = i;
-        await sbPatch(table, id, { sort_order: i });
+    try {
+      for (let i = 0; i < items.length; i++) {
+        const id = items[i].dataset.id;
+        const item = dataArr.find(x => x.id === id);
+        if (item && item.sort_order !== i) {
+          item.sort_order = i;
+          await sbPatch(table, id, { sort_order: i });
+        }
       }
+    } catch (err) {
+      // Previously this failed silently, so the new order looked like it
+      // "took" until the next reload quietly reverted it. Surface it instead.
+      showToast('Could not save new order: ' + err.message);
     }
     if (afterReorder) afterReorder();
   }
