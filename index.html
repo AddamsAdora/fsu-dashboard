@@ -1292,7 +1292,16 @@ label { font-size: 11px; font-weight: 700; color: var(--text3); display: block; 
     <div class="form-row"><div><label>Citation / Author(s)</label><input type="text" id="readCitation" placeholder="Author, A. (2024). Title. Journal, 12(3), 45–67."></div></div>
     <div class="form-row cols2">
       <div><label>Course</label><select id="readCourse"></select></div>
-      <div><label>Week / Module</label><input type="text" id="readWeek" placeholder="Week 3  (textbook spanning weeks? try: Week 2-7)"></div>
+      <div id="readWeekSingleWrap"><label>Week / Module</label><input type="text" id="readWeek" list="readWeekList" placeholder="Week 3"><datalist id="readWeekList"></datalist></div>
+    </div>
+    <div class="form-row">
+      <label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer">
+        <input type="checkbox" id="readIsTextbook" onchange="toggleReadTextbookUI()" style="width:auto">
+        This is a textbook — it covers multiple weeks/modules
+      </label>
+    </div>
+    <div class="form-row" id="readTextbookWeeksRow" style="display:none">
+      <div><label>Weeks / Modules it covers (one per line)</label><textarea id="readWeeksMulti" rows="4" placeholder="Week 2&#10;Week 3&#10;Week 4"></textarea></div>
     </div>
     <div class="form-row"><div><label>URL (optional)</label><input type="url" id="readUrl" placeholder="https://..."></div></div>
     <div class="modal-footer">
@@ -1537,6 +1546,7 @@ Due Jul 31 at 11:59pm | -/24 pts"></textarea>
         <select id="courseColor"><option value="garnet">Garnet</option><option value="gold">Gold</option><option value="blue">Blue</option></select>
       </div>
     </div>
+    <div class="form-row"><div><label>Modules / Weeks (comma-separated, in the order they run — fills the Module/Week dropdowns for this course's notes and readings)</label><textarea id="courseModules" rows="2" placeholder="Module 1.1, Module 1.2, Module 2.1, Module 2.2, Module 3"></textarea></div></div>
     <div class="modal-footer">
       <button class="btn btn-secondary" id="deleteCourseBtn" onclick="deleteCourse()" style="display:none;margin-right:auto;color:#ef4444;border-color:rgba(239,68,68,.4)"><i class="ti ti-trash"></i> Delete</button>
       <button class="btn btn-secondary" onclick="backToManageSemesters()">Cancel</button>
@@ -1927,12 +1937,14 @@ function enableDragReorder(containerId, itemSelector, table, dataArrayName, afte
   async function finalize() {
     const items = [...container.querySelectorAll(itemSelector)];
     const dataArr = getReorderableArray(dataArrayName);
+    let changed = false;
     try {
       for (let i = 0; i < items.length; i++) {
         const id = items[i].dataset.id;
         const item = dataArr.find(x => x.id === id);
         if (item && item.sort_order !== i) {
           item.sort_order = i;
+          changed = true;
           await sbPatch(table, id, { sort_order: i });
         }
       }
@@ -1941,7 +1953,7 @@ function enableDragReorder(containerId, itemSelector, table, dataArrayName, afte
       // "took" until the next reload quietly reverted it. Surface it instead.
       showToast('Could not save new order: ' + err.message);
     }
-    if (afterReorder) afterReorder();
+    if (afterReorder) afterReorder(changed);
   }
 
   container.querySelectorAll(itemSelector).forEach(el => {
@@ -1985,6 +1997,25 @@ function enableDragReorder(containerId, itemSelector, table, dataArrayName, afte
     handle.addEventListener('pointerup', endDrag);
     handle.addEventListener('pointercancel', endDrag);
   });
+}
+// Course card colors follow position within a semester: 1st = garnet,
+// 2nd = gold, 3rd = blue, then cycle. Persisted to the course's color column
+// so every other place that reads c.color stays consistent.
+const COURSE_COLOR_CYCLE = ['garnet', 'gold', 'blue'];
+async function recolorSemesterByOrder(semesterId) {
+  const ordered = courses.filter(c => c.semester_id === semesterId)
+    .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  try {
+    for (let i = 0; i < ordered.length; i++) {
+      const want = COURSE_COLOR_CYCLE[i % COURSE_COLOR_CYCLE.length];
+      if (ordered[i].color !== want) {
+        ordered[i].color = want;
+        await sbPatch('courses', ordered[i].id, { color: want });
+      }
+    }
+  } catch (err) {
+    showToast('Could not save course colors: ' + err.message);
+  }
 }
 function getReorderableArray(name) {
   if (name === 'assignments') return assignments;
@@ -2340,7 +2371,12 @@ function renderDashboard() {
       </div>
     </div>`;
   }).join('');
-  enableDragReorder('courseGrid', '.course-card', 'courses', 'courses');
+  const overviewSemId = curSem.id;
+  enableDragReorder('courseGrid', '.course-card', 'courses', 'courses', async (changed) => {
+    if (!changed || !overviewSemId) return;
+    await recolorSemesterByOrder(overviewSemId);
+    renderAll();
+  });
 
   // Upcoming deadlines
   const upcoming = assignments.filter(a => !a.completed && a.due_date && !a.optional && semCourseIds.has(a.course_id))
@@ -2812,18 +2848,49 @@ async function toggleReading(id) {
   renderReadings();
 }
 
+function courseModuleList(courseId) {
+  const c = courseById(courseId);
+  if (c && c.modules) {
+    const list = c.modules.split(',').map(s => s.trim()).filter(Boolean);
+    if (list.length) return list;
+  }
+  return null;
+}
+function populateReadWeekList(courseId) {
+  const dl = document.getElementById('readWeekList');
+  if (!dl) return;
+  let labels = courseModuleList(courseId);
+  if (!labels) {
+    const set = new Set();
+    readings.forEach(r => { if (r.course_id === courseId && r.week_label) r.week_label.split(',').forEach(p => { const t = p.trim(); if (t) set.add(t); }); });
+    labels = [...set].sort();
+  }
+  dl.innerHTML = labels.map(m => `<option value="${m}"></option>`).join('');
+}
+function toggleReadTextbookUI() {
+  const isTb = document.getElementById('readIsTextbook').checked;
+  document.getElementById('readTextbookWeeksRow').style.display = isTb ? '' : 'none';
+  document.getElementById('readWeekSingleWrap').style.display = isTb ? 'none' : '';
+}
+
 function openAddReading() {
   document.getElementById('editReadId').value = '';
   document.getElementById('readTitle').value = '';
   document.getElementById('readCitation').value = '';
   document.getElementById('readWeek').value = '';
+  document.getElementById('readWeeksMulti').value = '';
+  document.getElementById('readIsTextbook').checked = false;
+  toggleReadTextbookUI();
   document.getElementById('readUrl').value = '';
   document.getElementById('readModalTitle').textContent = 'Add Reading';
   document.getElementById('deleteReadBtn').style.display = 'none';
   {
     const curSem = getViewingSemester();
     const semCourses = curSem.id ? courses.filter(c => c.semester_id === curSem.id) : courses;
-    document.getElementById('readCourse').innerHTML = semCourses.map(c => `<option value="${c.id}">${c.code}</option>`).join('');
+    const sel = document.getElementById('readCourse');
+    sel.innerHTML = semCourses.map(c => `<option value="${c.id}">${c.code}</option>`).join('');
+    sel.onchange = () => populateReadWeekList(sel.value);
+    populateReadWeekList(sel.value);
   }
   openModal('modalReading');
 }
@@ -2834,25 +2901,41 @@ function editReading(id) {
   document.getElementById('editReadId').value = id;
   document.getElementById('readTitle').value = r.title;
   document.getElementById('readCitation').value = r.citation || '';
-  document.getElementById('readWeek').value = r.week_label || '';
+  document.getElementById('readIsTextbook').checked = !!r.is_textbook;
+  if (r.is_textbook) {
+    document.getElementById('readWeeksMulti').value = (r.week_label || '').split(',').map(s => s.trim()).filter(Boolean).join('\n');
+    document.getElementById('readWeek').value = '';
+  } else {
+    document.getElementById('readWeek').value = r.week_label || '';
+    document.getElementById('readWeeksMulti').value = '';
+  }
+  toggleReadTextbookUI();
   document.getElementById('readUrl').value = r.url || '';
   document.getElementById('readModalTitle').textContent = 'Edit Reading';
   document.getElementById('deleteReadBtn').style.display = 'inline-flex';
   {
     const curSem = getViewingSemester();
     const semCourses = curSem.id ? courses.filter(c => c.semester_id === curSem.id) : courses;
-    document.getElementById('readCourse').innerHTML = semCourses.map(c => `<option value="${c.id}" ${c.id === r.course_id ? 'selected' : ''}>${c.code}</option>`).join('');
+    const sel = document.getElementById('readCourse');
+    sel.innerHTML = semCourses.map(c => `<option value="${c.id}" ${c.id === r.course_id ? 'selected' : ''}>${c.code}</option>`).join('');
+    sel.onchange = () => populateReadWeekList(sel.value);
+    populateReadWeekList(r.course_id);
   }
   openModal('modalReading');
 }
 
 async function saveReading() {
   const id = document.getElementById('editReadId').value;
+  const isTb = document.getElementById('readIsTextbook').checked;
+  const weekLabel = isTb
+    ? document.getElementById('readWeeksMulti').value.split('\n').map(s => s.trim()).filter(Boolean).join(', ')
+    : document.getElementById('readWeek').value.trim();
   const data = {
     title: document.getElementById('readTitle').value.trim(),
     course_id: document.getElementById('readCourse').value,
     citation: document.getElementById('readCitation').value.trim(),
-    week_label: document.getElementById('readWeek').value.trim(),
+    week_label: weekLabel,
+    is_textbook: isTb,
     url: document.getElementById('readUrl').value.trim() || null
   };
   if (!data.title) { showToast('Title required'); return; }
@@ -3676,7 +3759,8 @@ function openManageSemesters() {
 function renderManageSemestersList() {
   const sorted = [...semesters].sort((a,b) => new Date(a.start_date||0) - new Date(b.start_date||0));
   document.getElementById('manageSemestersList').innerHTML = sorted.map(s => {
-    const semCourses = courses.filter(c => c.semester_id === s.id);
+    const semCourses = courses.filter(c => c.semester_id === s.id)
+      .sort((a,b) => (a.sort_order || 0) - (b.sort_order || 0));
     return `<div class="card" style="margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
         <div style="display:flex;align-items:center;gap:8px">
@@ -3688,14 +3772,26 @@ function renderManageSemestersList() {
           <button class="btn btn-secondary btn-sm btn-icon" onclick="editSemester('${s.id}')"><i class="ti ti-pencil"></i></button>
         </div>
       </div>
-      ${semCourses.length ? semCourses.map(c => `
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border);font-size:12px">
-          <span>${c.code} — ${c.name}</span>
+      ${semCourses.length ? `<div id="mcCourses-${s.id}">` + semCourses.map(c => `
+        <div class="mc-course-row" data-id="${c.id}" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border);font-size:12px">
+          <i class="ti ti-grip-vertical drag-handle"></i>
+          <span style="flex:1">${c.code} — ${c.name}</span>
           <button class="btn btn-secondary btn-sm btn-icon" onclick="editCourse('${c.id}')"><i class="ti ti-pencil"></i></button>
         </div>
-      `).join('') : '<div style="font-size:12px;color:var(--text3);padding:6px 0;border-top:1px solid var(--border)">No courses yet</div>'}
+      `).join('') + `</div>` : '<div style="font-size:12px;color:var(--text3);padding:6px 0;border-top:1px solid var(--border)">No courses yet</div>'}
     </div>`;
   }).join('') || '<p style="color:var(--text3);text-align:center;padding:20px">No semesters yet — click "Add Semester" to start.</p>';
+
+  // Each semester's course list is its own drag container, so courses can
+  // only be reordered within their own semester.
+  sorted.forEach(s => {
+    if (!courses.some(c => c.semester_id === s.id)) return;
+    enableDragReorder(`mcCourses-${s.id}`, '.mc-course-row', 'courses', 'courses', async (changed) => {
+      if (changed) await recolorSemesterByOrder(s.id);
+      renderManageSemestersList();
+      renderAll();
+    });
+  });
 }
 
 function backToManageSemesters() {
@@ -3798,6 +3894,7 @@ function openAddCourse(semesterId) {
   document.getElementById('courseInstructor').value = '';
   document.getElementById('courseEmail').value = '';
   document.getElementById('courseColor').value = 'garnet';
+  document.getElementById('courseModules').value = '';
   document.getElementById('courseModalTitle').textContent = 'Add Course';
   document.getElementById('deleteCourseBtn').style.display = 'none';
   closeModal('modalManageSemesters');
@@ -3815,6 +3912,7 @@ function editCourse(id) {
   document.getElementById('courseInstructor').value = c.instructor || '';
   document.getElementById('courseEmail').value = c.email || '';
   document.getElementById('courseColor').value = c.color || 'garnet';
+  document.getElementById('courseModules').value = c.modules || '';
   document.getElementById('courseModalTitle').textContent = 'Edit Course';
   document.getElementById('deleteCourseBtn').style.display = 'inline-flex';
   closeModal('modalManageSemesters');
@@ -3831,6 +3929,7 @@ async function saveCourse() {
     instructor: document.getElementById('courseInstructor').value.trim() || null,
     email: document.getElementById('courseEmail').value.trim() || null,
     color: document.getElementById('courseColor').value,
+    modules: document.getElementById('courseModules').value.trim() || null,
     semester_id: semesterId
   };
   if (!data.code || !data.name) { showToast('Course code and name required'); return; }
