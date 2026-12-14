@@ -1961,16 +1961,19 @@ function enableDragReorder(containerId, itemSelector, table, dataArrayName, afte
     if (!handle) return;
     handle.style.touchAction = 'none';
 
-    handle.addEventListener('pointerdown', (e) => {
-      dragEl = el;
-      el.classList.add('dragging');
-      try { handle.setPointerCapture(e.pointerId); } catch (err) {}
-      e.preventDefault();
-    });
-
-    handle.addEventListener('pointermove', (e) => {
+    // Move/up listeners live on window for the duration of the drag, not on
+    // the handle. Moving the row in the DOM while the handle holds pointer
+    // capture made the browser drop the release event, which left the row
+    // stuck in its dragging state until a refresh.
+    const onMove = (e) => {
       if (!dragEl) return;
+      // Items with a data-group attribute can only move within their own
+      // group (e.g. assignments within the same due date), because the list
+      // is sorted by group first — a move across groups would be undone by
+      // the next render or refresh.
+      const group = dragEl.dataset.group;
       const siblings = [...container.querySelectorAll(`${itemSelector}:not(.dragging)`)]
+        .filter(el => el.dataset.group === group)
         .map(el => { const box = el.getBoundingClientRect(); return { el, top: box.top + box.height / 2, left: box.left + box.width / 2, height: box.height }; });
       if (!siblings.length) return;
       // Reading-order comparison: two items are "the same row" when their
@@ -1983,19 +1986,30 @@ function enableDragReorder(containerId, itemSelector, table, dataArrayName, afte
         return Math.abs(a.top - b.top) < rowTolerance ? a.left - b.left : a.top - b.top;
       };
       const cursor = { top: e.clientY, left: e.clientX, height: siblings[0].height };
-      const after = siblings.sort(cmp).find(s => cmp(cursor, s) < 0);
-      if (after == null) container.appendChild(dragEl);
+      const ordered = siblings.sort(cmp);
+      const after = ordered.find(s => cmp(cursor, s) < 0);
+      if (after == null) container.insertBefore(dragEl, ordered[ordered.length - 1].el.nextSibling);
       else container.insertBefore(dragEl, after.el);
-    });
+    };
 
     const endDrag = async () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('pointercancel', endDrag);
       if (!dragEl) return;
       dragEl.classList.remove('dragging');
       dragEl = null;
       await finalize();
     };
-    handle.addEventListener('pointerup', endDrag);
-    handle.addEventListener('pointercancel', endDrag);
+
+    handle.addEventListener('pointerdown', (e) => {
+      dragEl = el;
+      el.classList.add('dragging');
+      e.preventDefault();
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+    });
   });
 }
 // Course card colors follow position within a semester: 1st = garnet,
@@ -2472,7 +2486,7 @@ function renderAssignments() {
     const dueTodayCls = (!a.completed && isDueToday(a.due_date)) ? 'due-today' : '';
     const importantCls = a.is_important ? 'important-assign' : '';
     const hasResponses = a.responses_required > 0;
-    return `<tr class="${dueTodayCls} ${importantCls}" data-id="${a.id}">
+    return `<tr class="${dueTodayCls} ${importantCls}" data-id="${a.id}" data-group="${a.due_date || ''}">
       <td>${a.completed ? '' : '<i class="ti ti-grip-vertical drag-handle"></i>'}</td>
       <td>${hasResponses ? responseDots(a) : `<div class="check-circle ${a.completed ? 'done' : ''}" onclick="toggleAssign('${a.id}', event)"></div>`}</td>
       <td>
@@ -2493,7 +2507,11 @@ function renderAssignments() {
   document.getElementById('assignBody').innerHTML =
     pending.map(assignRow).join('') ||
     '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text3)">No pending assignments</td></tr>';
-  enableDragReorder('assignBody', 'tr[data-id]', 'assignments', 'assignments', () => { if (currentPage==='today') renderToday(); if (currentPage==='dashboard') renderDashboard(); });
+  enableDragReorder('assignBody', 'tr[data-id]', 'assignments', 'assignments', () => {
+    renderAssignments();
+    if (currentPage==='today') renderToday();
+    if (currentPage==='dashboard') renderDashboard();
+  });
 
   const sec = document.getElementById('assignCompletedSection');
   if (completed.length) {
