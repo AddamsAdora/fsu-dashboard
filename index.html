@@ -1755,7 +1755,8 @@ const SEED = {
 async function sb(method, table, body=null, id=null) {
   const url = `${SB_URL}/rest/v1/${table}${id ? `?id=eq.${id}` : ''}`;
   const headers = { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
-  const opts = { method, headers };
+  // Time out instead of hanging forever, so a stuck request shows an error.
+  const opts = { method, headers, ...(AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {}) };
   if (body) opts.body = JSON.stringify(body);
   const res = await fetch(url, opts);
   if (!res.ok) { const e = await res.text(); throw new Error(e); }
@@ -1938,16 +1939,19 @@ function enableDragReorder(containerId, itemSelector, table, dataArrayName, afte
     const items = [...container.querySelectorAll(itemSelector)];
     const dataArr = getReorderableArray(dataArrayName);
     let changed = false;
-    try {
-      for (let i = 0; i < items.length; i++) {
-        const id = items[i].dataset.id;
-        const item = dataArr.find(x => x.id === id);
-        if (item && item.sort_order !== i) {
-          item.sort_order = i;
-          changed = true;
-          await sbPatch(table, id, { sort_order: i });
-        }
+    const jobs = [];
+    for (let i = 0; i < items.length; i++) {
+      const id = items[i].dataset.id;
+      const item = dataArr.find(x => x.id === id);
+      if (item && item.sort_order !== i) {
+        item.sort_order = i;
+        changed = true;
+        jobs.push(sbPatch(table, id, { sort_order: i }));
       }
+    }
+    try {
+      // Sent in parallel: one round trip instead of one per moved item.
+      await Promise.all(jobs);
     } catch (err) {
       // Previously this failed silently, so the new order looked like it
       // "took" until the next reload quietly reverted it. Surface it instead.
@@ -2019,14 +2023,16 @@ const COURSE_COLOR_CYCLE = ['garnet', 'gold', 'blue'];
 async function recolorSemesterByOrder(semesterId) {
   const ordered = courses.filter(c => c.semester_id === semesterId)
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
-  try {
-    for (let i = 0; i < ordered.length; i++) {
-      const want = COURSE_COLOR_CYCLE[i % COURSE_COLOR_CYCLE.length];
-      if (ordered[i].color !== want) {
-        ordered[i].color = want;
-        await sbPatch('courses', ordered[i].id, { color: want });
-      }
+  const jobs = [];
+  for (let i = 0; i < ordered.length; i++) {
+    const want = COURSE_COLOR_CYCLE[i % COURSE_COLOR_CYCLE.length];
+    if (ordered[i].color !== want) {
+      ordered[i].color = want;
+      jobs.push(sbPatch('courses', ordered[i].id, { color: want }));
     }
+  }
+  try {
+    await Promise.all(jobs);
   } catch (err) {
     showToast('Could not save course colors: ' + err.message);
   }
@@ -3951,8 +3957,14 @@ async function saveCourse() {
     semester_id: semesterId
   };
   if (!data.code || !data.name) { showToast('Course code and name required'); return; }
-  if (id) { await sbPatch('courses', id, data); Object.assign(courses.find(c => c.id === id), data); }
-  else { const r = await sb('POST', 'courses', data); courses.push(r[0]); }
+  try {
+    if (id) { await sbPatch('courses', id, data); Object.assign(courses.find(c => c.id === id), data); }
+    else { const r = await sb('POST', 'courses', data); courses.push(r[0]); }
+  } catch (err) {
+    // Stay in the modal so the edit isn't lost, and say what went wrong.
+    showToast('Could not save course: ' + err.message);
+    return;
+  }
   backToManageSemesters();
   renderAll();
   showToast('Saved!');
