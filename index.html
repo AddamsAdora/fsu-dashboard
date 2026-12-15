@@ -1913,6 +1913,11 @@ function nav(page) {
   window.scrollTo(0, 0);
 }
 function renderPage(page) {
+  // Keep the course list in your saved order (sort_order) for every page.
+  // Filter buttons and course lists on Assignments, Grades, Readings, etc.
+  // read from this array, so sorting it once here makes them all match the
+  // Overview. Stable sort, so each semester's relative order is preserved.
+  courses.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
   if (page === 'today') renderToday();
   else if (page === 'dashboard') renderDashboard();
   else if (page === 'assignments') renderAssignments();
@@ -3959,7 +3964,13 @@ async function saveCourse() {
   if (!data.code || !data.name) { showToast('Course code and name required'); return; }
   try {
     if (id) { await sbPatch('courses', id, data); Object.assign(courses.find(c => c.id === id), data); }
-    else { const r = await sb('POST', 'courses', data); courses.push(r[0]); }
+    else {
+      // New courses go to the end of their semester, not the top.
+      const nextOrder = courses.filter(c => c.semester_id === semesterId)
+        .reduce((m, c) => Math.max(m, c.sort_order || 0), -1) + 1;
+      const r = await sb('POST', 'courses', { ...data, sort_order: nextOrder });
+      courses.push(r[0]);
+    }
   } catch (err) {
     // Stay in the modal so the edit isn't lost, and say what went wrong.
     showToast('Could not save course: ' + err.message);
