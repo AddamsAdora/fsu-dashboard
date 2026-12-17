@@ -292,6 +292,8 @@ input:checked + .toggle-track:before { transform: translateX(18px); }
 .course-card.c-garnet { background: linear-gradient(135deg, #2b1119 0%, #572932 55%, #782F40 100%); }
 .course-card.c-gold   { background: linear-gradient(135deg, #14100a 0%, #8e7a45 55%, #CEB888 100%); }
 .course-card.c-blue   { background: linear-gradient(135deg, #1c2830 0%, #314a56 55%, #5f7d89 100%); }
+.course-card.c-teal   { background: linear-gradient(135deg, #0d1c1b 0%, #2f6f6a 55%, #5CB8B2 100%); }
+.course-card.c-green  { background: linear-gradient(135deg, #111a14 0%, #3e4f40 55%, #5E7461 100%); }
 .course-code { font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: rgba(255,255,255,0.55); }
 .course-name { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700; color: #ffffff; margin: 6px 0 14px; line-height: 1.25; text-transform: uppercase; letter-spacing: .3px; }
 .course-meta { font-size: 12px; color: rgba(255,255,255,0.75); display: flex; flex-direction: column; gap: 4px; }
@@ -332,6 +334,8 @@ input:checked + .toggle-track:before { transform: translateX(18px); }
 .tag-garnet { background: rgba(120,47,64,0.22);   color: #d9a1ad;      border: 1px solid rgba(120,47,64,0.65); }
 .tag-gold   { background: rgba(206,184,136,0.22); color: #e8d9b4;      border: 1px solid rgba(206,184,136,0.65); }
 .tag-blue   { background: rgba(66,85,99,0.24);    color: #a9c1ca;      border: 1px solid rgba(66,85,99,0.6); }
+.tag-teal   { background: rgba(92,184,176,0.22);  color: #b9e4e0;      border: 1px solid rgba(92,184,176,0.65); }
+.tag-green  { background: rgba(94,116,97,0.24);   color: #c3d3c5;      border: 1px solid rgba(94,116,97,0.65); }
 .tag-green  { background: rgba(34,197,94,0.12);  color: #4ade80;      border: 1px solid rgba(34,197,94,0.25); }
 .tag-gray   { background: var(--surface2);       color: var(--text3); border: 1px solid var(--border); }
 
@@ -354,6 +358,12 @@ input:checked + .toggle-track:before { transform: translateX(18px); }
 .filter-btn.fb-blue { border-color: rgba(66,85,99,0.7); color: #93aab8; }
 .filter-btn.fb-blue:hover,
 .filter-btn.fb-blue.active { background: rgba(66,85,99,0.28); border-color: #6c8194; color: #c2d2db; }
+.filter-btn.fb-teal { border-color: rgba(92,184,176,0.55); color: #5CB8B2; }
+.filter-btn.fb-teal:hover,
+.filter-btn.fb-teal.active { background: rgba(92,184,176,0.24); border-color: #5CB8B2; color: #d6f1ee; }
+.filter-btn.fb-green { border-color: rgba(94,116,97,0.7); color: #9db3a0; }
+.filter-btn.fb-green:hover,
+.filter-btn.fb-green.active { background: rgba(94,116,97,0.28); border-color: #7f9584; color: #d0ddd2; }
 [data-theme="light"] .filter-btn.active { background: #DFD1A7; border-color: #572932; color: #572932; }
 [data-theme="light"] .filter-btn.fb-garnet { color: #782F40; }
 [data-theme="light"] .filter-btn.fb-garnet:hover,
@@ -451,6 +461,8 @@ label { font-size: 11px; font-weight: 700; color: var(--text3); display: block; 
 .note-card.note-garnet { border-left: 3px solid #782F40; }
 .note-card.note-gold   { border-left: 3px solid #CEB888; }
 .note-card.note-blue   { border-left: 3px solid #425563; }
+.note-card.note-teal   { border-left: 3px solid #5CB8B2; }
+.note-card.note-green  { border-left: 3px solid #5E7461; }
 .note-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
 .note-body { font-size: 12px; color: var(--text2); margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .note-footer { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
@@ -501,6 +513,8 @@ label { font-size: 11px; font-weight: 700; color: var(--text3); display: block; 
 .check-circle.done.cc-garnet { background: #782F40;  border-color: #782F40;  }
 .check-circle.done.cc-gold   { background: #CEB888;  border-color: #CEB888;  }
 .check-circle.done.cc-blue   { background: #425563;  border-color: #425563;  }
+.check-circle.done.cc-teal   { background: #5CB8B2;  border-color: #5CB8B2;  }
+.check-circle.done.cc-green  { background: #5E7461;  border-color: #5E7461;  }
 .check-circle.done::after { content: ''; width: 5px; height: 9px; border: 2px solid #fff; border-top: none; border-left: none; transform: rotate(45deg) translate(-1px,-1px); display: block; }
 
 /* ── TABLES ── */
@@ -651,6 +665,12 @@ label { font-size: 11px; font-weight: 700; color: var(--text3); display: block; 
 [data-theme="light"] .course-card.c-garnet { background: linear-gradient(135deg, #572932 0%, #782F40 60%, #8a3d51 100%); }
 [data-theme="light"] .course-card.c-gold   { background: linear-gradient(135deg, #6b4e12 0%, #a9822c 55%, #CEB888 100%); }
 [data-theme="light"] .course-card.c-blue   { background: linear-gradient(135deg, #2e3943 0%, #425563 55%, #6c8194 100%); }
+[data-theme="light"] .course-card.c-teal   { background: linear-gradient(135deg, #1f4a47 0%, #2f7a74 55%, #4ea39c 100%); }
+[data-theme="light"] .course-card.c-green  { background: linear-gradient(135deg, #2a3a2d 0%, #4a5f4d 55%, #5E7461 100%); }
+[data-theme="light"] .tag-teal { background: rgba(92,184,176,0.2); color: #1f5f5a; border-color: rgba(92,184,176,0.5); }
+[data-theme="light"] .tag-green { background: rgba(94,116,97,0.16); color: #2f3f31; border-color: rgba(94,116,97,0.45); }
+[data-theme="light"] .filter-btn.fb-teal { color: #2f7a74; }
+[data-theme="light"] .filter-btn.fb-green { color: #4a5f4d; }
 [data-theme="light"] .tag-garnet { background: rgba(120,47,64,0.12); color: #572932; border-color: rgba(120,47,64,0.4); }
 [data-theme="light"] .tag-gold { background: rgba(184,135,46,0.2); color: #6b4e12; border-color: rgba(184,135,46,0.48); }
 [data-theme="light"] .tag-blue { background: rgba(66,85,99,0.14); color: #2e3943; border-color: rgba(66,85,99,0.4); }
@@ -732,6 +752,12 @@ label { font-size: 11px; font-weight: 700; color: var(--text3); display: block; 
 [data-theme="vibrant"] .course-card.c-garnet { background: linear-gradient(135deg, #CC0F5C 0%, #FF2D78 60%, #FF6B9E 100%); }
 [data-theme="vibrant"] .course-card.c-gold   { background: linear-gradient(135deg, #7A4700 0%, #E6A31A 55%, #FFB830 100%); }
 [data-theme="vibrant"] .course-card.c-blue   { background: linear-gradient(135deg, #00A085 0%, #00C9A7 55%, #33D9BB 100%); }
+[data-theme="vibrant"] .course-card.c-teal   { background: linear-gradient(135deg, #007F9E 0%, #00B3D6 55%, #2EE8FF 100%); }
+[data-theme="vibrant"] .course-card.c-green  { background: linear-gradient(135deg, #3E7A3A 0%, #5FA857 55%, #8BD17C 100%); }
+[data-theme="vibrant"] .tag-teal { background: rgba(0,179,214,0.14); color: #007F9E; border-color: rgba(0,179,214,0.4); }
+[data-theme="vibrant"] .tag-green { background: rgba(95,168,87,0.16); color: #3E7A3A; border-color: rgba(95,168,87,0.45); }
+[data-theme="vibrant"] .filter-btn.fb-teal { color: #007F9E; }
+[data-theme="vibrant"] .filter-btn.fb-green { color: #3E7A3A; }
 [data-theme="vibrant"] .tag-garnet { background: rgba(255,45,120,0.12); color: #CC0F5C; border-color: rgba(255,45,120,0.4); }
 [data-theme="vibrant"] .tag-gold { background: rgba(255,184,48,0.2); color: #7A4700; border-color: rgba(255,184,48,0.48); }
 [data-theme="vibrant"] .tag-blue { background: rgba(0,201,167,0.14); color: #00A085; border-color: rgba(0,201,167,0.4); }
@@ -1543,7 +1569,7 @@ Due Jul 31 at 11:59pm | -/24 pts"></textarea>
     </div>
     <div class="form-row">
       <div><label>Card Color</label>
-        <select id="courseColor"><option value="garnet">Garnet</option><option value="gold">Gold</option><option value="blue">Blue</option></select>
+        <select id="courseColor"><option value="garnet">Garnet</option><option value="gold">Gold</option><option value="blue">Blue</option><option value="teal">Teal</option><option value="green">Green</option></select>
       </div>
     </div>
     <div class="form-row"><div><label>Modules / Weeks (comma-separated, in the order they run — fills the Module/Week dropdowns for this course's notes and readings)</label><textarea id="courseModules" rows="2" placeholder="Module 1.1, Module 1.2, Module 2.1, Module 2.2, Module 3"></textarea></div></div>
@@ -2024,7 +2050,7 @@ function enableDragReorder(containerId, itemSelector, table, dataArrayName, afte
 // Course card colors follow position within a semester: 1st = garnet,
 // 2nd = gold, 3rd = blue, then cycle. Persisted to the course's color column
 // so every other place that reads c.color stays consistent.
-const COURSE_COLOR_CYCLE = ['garnet', 'gold', 'blue'];
+const COURSE_COLOR_CYCLE = ['garnet', 'gold', 'blue', 'teal', 'green'];
 async function recolorSemesterByOrder(semesterId) {
   const ordered = courses.filter(c => c.semester_id === semesterId)
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
@@ -2053,7 +2079,7 @@ function getReorderableArray(name) {
 
 function courseById(id) { return courses.find(c => c.id === id) || {}; }
 function colorToTagClass(color) {
-  return color === 'gold' ? 'tag-gold' : color === 'blue' ? 'tag-blue' : 'tag-garnet';
+  return color === 'gold' ? 'tag-gold' : color === 'blue' ? 'tag-blue' : color === 'teal' ? 'tag-teal' : color === 'green' ? 'tag-green' : 'tag-garnet';
 }
 function courseTag(c) {
   if (!c || !c.code) return '';
@@ -2061,7 +2087,7 @@ function courseTag(c) {
 }
 function filterBtnClass(color) {
   if (!color) return '';
-  return color === 'gold' ? 'fb-gold' : color === 'blue' ? 'fb-blue' : 'fb-garnet';
+  return color === 'gold' ? 'fb-gold' : color === 'blue' ? 'fb-blue' : color === 'teal' ? 'fb-teal' : color === 'green' ? 'fb-green' : 'fb-garnet';
 }
 function slugify(s) {
   return (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -2356,6 +2382,14 @@ function renderDashboard() {
 
   const semCourses = (curSem.id ? courses.filter(c => c.semester_id === curSem.id) : [...courses])
     .sort((a,b) => (a.sort_order || 0) - (b.sort_order || 0));
+  // Catch up any course whose color doesn't match its position (e.g. a course
+  // that was never reordered still has the default garnet). Once recolored,
+  // this re-renders and the check passes, so it only runs when needed.
+  if (curSem.id && semCourses.some((c, i) => c.color !== COURSE_COLOR_CYCLE[i % COURSE_COLOR_CYCLE.length])) {
+    recolorSemesterByOrder(curSem.id).then(() => renderAll());
+    return;
+  }
+
   const semCourseIds = new Set(semCourses.map(c => c.id));
 
   const semAssignments = assignments.filter(a => semCourseIds.has(a.course_id));
@@ -2379,7 +2413,7 @@ function renderDashboard() {
     const cDone = cAssign.filter(a => a.completed).length;
     const pct = cAssign.length ? Math.round(cDone/cAssign.length*100) : 0;
     const next = cAssign.filter(a => !a.completed && a.due_date && !a.optional).sort((a,b) => new Date(a.due_date)-new Date(b.due_date))[0];
-    const cardClass = c.color === 'gold' ? 'c-gold' : c.color === 'blue' ? 'c-blue' : 'c-garnet';
+    const cardClass = c.color === 'gold' ? 'c-gold' : c.color === 'blue' ? 'c-blue' : c.color === 'teal' ? 'c-teal' : c.color === 'green' ? 'c-green' : 'c-garnet';
     return `<div class="course-card ${cardClass}" data-id="${c.id}">
       <i class="ti ti-grip-vertical drag-handle" style="position:absolute;top:12px;right:12px;color:rgba(255,255,255,0.6);z-index:2"></i>
       <div class="course-code">${c.code} · ${c.credits} cr</div>
@@ -2409,7 +2443,7 @@ function renderDashboard() {
   let dlHtml = upcoming.map(a => {
     const c = courseById(a.course_id);
     const dot = urgencyDot(a.due_date);
-    const dotColor = c.color === 'gold' ? '#CEB888' : c.color === 'blue' ? '#5f7d89' : '#782F40';
+    const dotColor = c.color === 'gold' ? '#CEB888' : c.color === 'blue' ? '#5f7d89' : c.color === 'teal' ? '#5CB8B2' : c.color === 'green' ? '#5E7461' : '#782F40';
     const dueTodayCls = isDueToday(a.due_date) ? ' due-today' : '';
     return `<div class="deadline-item${dueTodayCls}"><div class="dl-dot"></div><span class="dl-name">${a.name}</span>${courseTag(c)}<span class="dl-meta">${fmtDateTime(a.due_date, a.due_time)}</span></div>`.replace('class="dl-dot"', `class="dl-dot" style="background:${dotColor}"`);
   }).join('') || '<p style="color:var(--text3);font-size:13px;padding:8px 0">No upcoming deadlines</p>';
@@ -2797,7 +2831,7 @@ function renderReadings() {
       activeHtml += `<div id="${groupId}">`;
       rs.forEach(r => {
         const rCourse = courseById(r.course_id);
-        const rCheckClass = rCourse.color === 'gold' ? 'cc-gold' : rCourse.color === 'blue' ? 'cc-blue' : 'cc-garnet';
+        const rCheckClass = rCourse.color === 'gold' ? 'cc-gold' : rCourse.color === 'blue' ? 'cc-blue' : rCourse.color === 'teal' ? 'cc-teal' : rCourse.color === 'green' ? 'cc-green' : 'cc-garnet';
         activeHtml += `<div class="reading-row" data-id="${r.id}">
           <i class="ti ti-grip-vertical drag-handle" style="margin-top:4px"></i>
           <div class="check-circle ${rCheckClass}" onclick="toggleReading('${r.id}')" style="margin-top:2px"></div>
@@ -2829,7 +2863,7 @@ function renderReadings() {
       cRows += `<div style="margin-bottom:14px"><div class="section-title" style="margin-bottom:6px;opacity:.6"><i class="ti ti-books"></i>${code}</div>`;
       rs.forEach(r => {
         const rCourse = courseById(r.course_id);
-        const rCheckClass = rCourse.color === 'gold' ? 'cc-gold' : rCourse.color === 'blue' ? 'cc-blue' : 'cc-garnet';
+        const rCheckClass = rCourse.color === 'gold' ? 'cc-gold' : rCourse.color === 'blue' ? 'cc-blue' : rCourse.color === 'teal' ? 'cc-teal' : rCourse.color === 'green' ? 'cc-green' : 'cc-garnet';
         cRows += `<div class="reading-row" style="opacity:.55">
           <div class="check-circle done ${rCheckClass}" onclick="toggleReading('${r.id}')" style="margin-top:2px"></div>
           <div class="reading-text">
@@ -3290,7 +3324,7 @@ function renderNotes() {
     const c = n.course_id ? courseById(n.course_id) : null;
     const tags = n.tags ? n.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
     const dt = new Date(n.updated_at || n.created_at);
-    const noteColorClass = c && c.color === 'gold' ? 'note-gold' : c && c.color === 'blue' ? 'note-blue' : c ? 'note-garnet' : '';
+    const noteColorClass = c && c.color === 'gold' ? 'note-gold' : c && c.color === 'blue' ? 'note-blue' : c && c.color === 'teal' ? 'note-teal' : c && c.color === 'green' ? 'note-green' : c ? 'note-garnet' : '';
     return `<div class="note-card ${noteColorClass}" data-id="${n.id}" onclick="editNote('${n.id}')">
       <i class="ti ti-grip-vertical drag-handle" onclick="event.stopPropagation()" style="position:absolute;top:10px;right:10px"></i>
       <div class="note-title">${n.title || 'Untitled'}</div>
